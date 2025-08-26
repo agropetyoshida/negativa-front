@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Gestão de Negativações</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#dashboard">
+                <i class="fas fa-chart-line me-2"></i>
+                Painel de Negativações
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#dashboard" data-section="dashboard">
+                            <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#novos-lancamentos" data-section="novos-lancamentos">
+                            <i class="fas fa-plus-circle me-1"></i>Novos Lançamentos
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#historico-geral" data-section="historico-geral">
+                            <i class="fas fa-history me-1"></i>Histórico Geral
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#gestao-caducados" data-section="gestao-caducados">
+                            <i class="fas fa-exclamation-triangle me-1"></i>Gestão de Caducados
+                        </a>
+                    </li>
+                </ul>
+                <div class="navbar-nav">
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-upload me-1"></i>Importar
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" onclick="showImportModal('txt')">
+                                <i class="fas fa-file-alt me-2"></i>Relatório TXT
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" onclick="showImportModal('excel')">
+                                <i class="fas fa-file-excel me-2"></i>Planilha Excel/CSV
+                            </a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container-fluid mt-4">
+        <!-- Dashboard Section -->
+        <div id="dashboard-section" class="content-section">
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h2><i class="fas fa-tachometer-alt me-2"></i>Dashboard</h2>
+                    <p class="text-muted">Visão geral do sistema de negativações</p>
+                </div>
+            </div>
+            
+            <!-- KPIs Cards -->
+            <div class="row mb-4" id="kpi-cards">
+                <!-- KPI cards will be populated by JavaScript -->
+            </div>
+            
+            <!-- Charts Row -->
+            <div class="row">
+                <div class="col-lg-6 mb-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-chart-pie me-2"></i>Distribuição por Status
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="statusChart" width="400" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 mb-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-chart-bar me-2"></i>Negativações vs Baixas (6 meses)
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="trendsChart" width="400" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Novos Lançamentos Section -->
+        <div id="novos-lancamentos-section" class="content-section" style="display: none;">
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h2><i class="fas fa-plus-circle me-2"></i>Novos Lançamentos</h2>
+                    <p class="text-muted">Clientes importados aguardando análise</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                    <h5 class="mb-0">Lista de Clientes</h5>
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <input type="text" class="form-control form-control-sm" id="search-novos-lancamentos" placeholder="Buscar por código..." style="width: 200px;">
+                        <button class="btn btn-info btn-sm" id="select-duplicate-clients">
+                            <i class="fas fa-copy me-1"></i>Selecionar Duplicados
+                        </button>
+                        <button class="btn btn-danger btn-sm" id="delete-duplicate-clients">
+                            <i class="fas fa-trash me-1"></i>Excluir Duplicados
+                        </button>
+                        <button class="btn btn-danger btn-sm" id="delete-all-clients">
+                            <i class="fas fa-trash-alt me-1"></i>Excluir Selecionados
+                        </button>
+                        <button class="btn btn-success btn-sm" id="moveSelectedBtn">
+                            <i class="fas fa-arrow-right me-1"></i>Mover Selecionados
+                        </button>
+                        <button class="btn btn-primary btn-sm" id="refreshClientsBtn">
+                            <i class="fas fa-sync me-1"></i>Atualizar
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="novos-lancamentos-table">
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox" id="select-all-clients"></th>
+                                    <th>Código</th>
+                                    <th>Nome</th>
+                                    <th>CPF</th>
+                                    <th>Data Início</th>
+                                    <th>Tempo Dívida</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="novos-lancamentos-tbody">
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Histórico Geral Section -->
+        <div id="historico-geral-section" class="content-section" style="display: none;">
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h2><i class="fas fa-history me-2"></i>Histórico Geral</h2>
+                    <p class="text-muted">Base de dados principal de clientes</p>
+                </div>
+            </div>
+            
+            <!-- Filters -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label for="filter-status" class="form-label">Filtrar por Status</label>
+                            <select class="form-select" id="filter-status">
+                                <option value="all">Todos os Status</option>
+                                <option value="Pendente de Análise">Pendente de Análise</option>
+                                <option value="Baixa">Pagos</option>
+                                <option value="Feito">Negativados</option> 
+                                <option value="Caducou">Caducados</option>
+                                <option value="N/Localizado">N/Localizado</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="search-history" class="form-label">Buscar</label>
+                            <input type="text" class="form-control" id="search-history" 
+                                   placeholder="Nome, código ou CPF...">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button class="btn btn-primary" id="refreshHistoryBtn">
+                                <i class="fas fa-sync me-1"></i>Atualizar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Histórico de Clientes</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="historico-table">
+                            <thead>
+                                <tr>
+                                    <th>Status</th>
+                                    <th>Código</th>
+                                    <th>Nome</th>
+                                    <th>CPF</th>
+                                    <th>Data Início</th>
+                                    <th>Valor Inicial</th>
+                                    <th>Valor Final</th>
+                                    <th>Tempo Dívida</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historico-tbody">
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gestão de Caducados Section -->
+        <div id="gestao-caducados-section" class="content-section" style="display: none;">
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h2><i class="fas fa-exclamation-triangle me-2"></i>Gestão de Caducados</h2>
+                    <p class="text-muted">Clientes com dívidas caducadas (mais de 5 anos)</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Clientes Caducados</h5>
+                    <button class="btn btn-primary btn-sm" id="refreshExpiredBtn">
+                        <i class="fas fa-sync me-1"></i>Atualizar
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="caducados-table">
+                            <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Nome</th>
+                                    <th>CPF</th>
+                                    <th>Data Início Original</th>
+                                    <th>Tempo Dívida</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="caducados-tbody">
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div class="modal fade" id="importModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="importModalTitle">Importar Arquivo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="importForm" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="importFile" class="form-label">Selecionar Arquivo</label>
+                            <input type="file" class="form-control" id="importFile" required>
+                            <div class="form-text" id="importHelp">
+                                <!-- Help text will be set by JavaScript -->
+                            </div>
+                        </div>
+                        <div class="progress mb-3" style="display: none;" id="importProgress">
+                            <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="importFileBtn">
+                        <i class="fas fa-upload me-1"></i>Importar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Client Modal -->
+    <div class="modal fade" id="editClientModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Editar Cliente</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editClientForm">
+                        <input type="hidden" id="editClientId">
+                        <div class="mb-3">
+                            <label for="editClientNome" class="form-label">Nome</label>
+                            <input type="text" class="form-control" id="editClientNome" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editClientCpf" class="form-label">CPF</label>
+                            <input type="text" class="form-control" id="editClientCpf" placeholder="000.000.000-00">
+                        </div>
+                        <div class="mb-3">
+                            <label for="editClientValorInicial" class="form-label">Valor Inicial</label>
+                            <input type="number" step="0.01" class="form-control" id="editClientValorInicial">
+                        </div>
+                        <div class="mb-3">
+                            <label for="editClientStatus" class="form-label">Status</label>
+                            <select class="form-select" id="editClientStatus" required> 
+                                <option value="Pendente de Análise">Pendente de Análise</option>
+                                <option value="Baixa">Pago</option>
+                                <option value="Feito">Negativado</option> 
+                                <option value="Caducou">Caducado</option>
+                                <option value="N/Localizado">N/Localizado</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editClientDataInicio" class="form-label">Nova Data Início</label>
+                            <input type="date" class="form-control" id="editClientDataInicio">
+                            <div class="form-text">Deixe em branco para manter a data atual</div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="saveClientEditBtn">Salvar Alterações</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="loading-spinner">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+
+    <!-- Alert Placeholder -->
+    <div id="alertPlaceholder" class="fixed-top p-3" style="z-index: 1100;"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
